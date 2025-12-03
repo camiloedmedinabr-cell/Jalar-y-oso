@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>🍽️ Ecommerce Ropa - Camilo Medina</title>
+  <meta name="description" content="Ecommerce de ropa - demo funcional con carrito y PayPal sandbox" />
+
+  <!-- ====== ESTILOS: Paleta morado + blanco ====== -->
+  <style>
+    :root{
+      --bg: #f7f5fb;          /* fondo general muy claro */
+      --panel: #ffffff;       /* tarjetas / paneles */
+      --morado-600: #6a3ea1;  /* acento principal */
+      --morado-400: #8f5ecb;  /* acento secundario */
+      --texto: #241b2e;       /* texto principal oscuro */
+      --muted: #6b5b7a;       /* texto secundario */
+      --border: #e6dff2;
+      --danger: #d93f4a;
+      --success: #2a9d8f;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,var(--bg), #efeaf8 200px);
+      color:var(--texto);
+      padding:28px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    header{
+      max-width:1100px;margin:0 auto 18px;padding:18px;border-radius:12px;
+      background: linear-gradient(90deg, rgba(106,62,161,0.08), rgba(143,94,203,0.03));
+      display:flex;flex-direction:column;gap:6px;
+      border:1px solid var(--border);
+    }
+    header h1{ margin:0; color:var(--morado-600); font-size:20px; display:flex; align-items:center; gap:10px; }
+    header p{ margin:0;color:var(--muted); font-size:13px }
+
+    .layout{
+      max-width:1100px;margin:0 auto; display:grid; grid-template-columns: 1fr 360px; gap:20px;
+    }
+
+    /* Productos grid */
+    #productos{
+      display:grid;
+      grid-template-columns: repeat(auto-fill,minmax(220px,1fr));
+      gap:14px;
+      align-items:start;
+    }
+    .producto{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:12px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      box-shadow: 0 4px 14px rgba(70,40,100,0.04);
+    }
+    .producto img{ width:100%; height:180px; object-fit:cover; border-radius:8px; background:#f1eef7 }
+    .producto h3{ margin:0;font-size:16px;color:var(--morado-600) }
+    .producto p{ margin:0;color:var(--muted); font-size:14px }
+    .producto .controls{ margin-top:auto; display:flex; gap:8px; align-items:center; justify-content:space-between }
+    .btn{
+      background:var(--morado-600);
+      color:#fff;
+      border:none;
+      padding:8px 10px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:600;
+    }
+    .btn.secondary{
+      background:transparent;color:var(--morado-600);border:1px solid var(--morado-400);
+    }
+
+    /* Carrito */
+    .carrito{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:16px;
+      position:relative;
+    }
+    .carrito h2{ margin:0 0 8px 0; color:var(--morado-600); display:flex; align-items:center; gap:8px; font-size:18px }
+    #lista-carrito{ list-style:none; padding:0; margin:8px 0 10px; max-height:360px; overflow:auto; display:flex; flex-direction:column; gap:8px }
+    #lista-carrito li{
+      display:flex; justify-content:space-between; align-items:center; gap:8px;
+      background:#f9f7ff; padding:8px 10px; border-radius:8px; border:1px solid var(--border);
+      font-size:14px;
+    }
+    .qty{ display:flex; align-items:center; gap:6px }
+    .qty button{ background:transparent; border:1px solid var(--border); padding:4px 8px; border-radius:6px; cursor:pointer }
+    .remove{ background:var(--danger); color:#fff; border:none; padding:6px 8px; border-radius:6px; cursor:pointer }
+
+    .totales{ border-top:1px dashed var(--border); padding-top:10px; margin-top:8px; font-size:14px }
+    .totales p{ margin:6px 0; display:flex; justify-content:space-between; gap:12px }
+    .totales .total{ font-weight:800; color:var(--morado-600); font-size:16px }
+
+    .acciones{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
+    .vaciar{ background:var(--danger); color:#fff; border:none; padding:10px 12px; border-radius:8px; cursor:pointer }
+    .finalizar{ background:var(--success); color:#fff; border:none; padding:10px 12px; border-radius:8px; cursor:pointer }
+
+    .pago{ margin-top:12px; background:#fff; border-radius:8px; padding:10px; border:1px solid var(--border) }
+    .hint{ font-size:13px;color:var(--muted); margin-top:8px; }
+
+    footer{ max-width:1100px; margin:20px auto 0; color:var(--muted); font-size:13px; text-align:center }
+    @media (max-width:920px){
+      .layout{ grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🍽️ Ecommerce Ropa - Camilo Medina</h1>
+    <p>Demo funcional — Paleta morado + blanco. Mantengo tus imágenes tal cual.</p>
+
+    <div style="margin-top:10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+      <label for="categoria" style="font-size:13px;color:var(--muted)">Filtrar por categoría:</label>
+      <select id="categoria" style="border-radius:8px;padding:8px;border:1px solid var(--border);background:white">
+        <option value="todos">Todos</option>
+        <option value="vestidos">Vestidos</option>
+        <option value="chaquetas">Chaquetas</option>
+        <option value="pantalones">Pantalones</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="layout" id="main">
+    <!-- Productos -->
+    <section id="productos" aria-live="polite" aria-label="Lista de productos">
+      <!-- Render dinámico -->
+    </section>
+
+    <!-- Carrito -->
+    <aside class="carrito" aria-label="Carrito de compras">
+      <h2>🧾 Carrito de Compras (<span id="cantidad-carrito">0</span>)</h2>
+
+      <ul id="lista-carrito"></ul>
+
+      <div class="totales" aria-live="polite">
+        <p>Subtotal: <strong id="subtotal-text">$0.00</strong></p>
+        <p>Descuento: <strong id="descuento-text">$0.00</strong></p>
+        <p>Impuestos: <strong id="impuestos-text">$0.00</strong></p>
+        <p class="total">Total: <strong id="total-text">$0.00</strong></p>
+      </div>
+
+      <div class="acciones">
+        <button id="btn-vaciar" class="vaciar" type="button">🧼 Vaciar Carrito</button>
+        <button id="btn-finalizar" class="finalizar" type="button">✅ Finalizar Compra</button>
+      </div>
+
+      <div class="pago" aria-label="Pago">
+        <h3 style="margin:0 0 8px 0">💳 Pago (PayPal Sandbox)</h3>
+        <div id="paypal-button-container" style="display:none;"></div>
+        <p class="hint">Para pruebas: botón sandbox. Está usando el client-id de prueba ('sb').</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    Abre este archivo en tu navegador. Para pruebas de pago reales reemplaza el client-id de PayPal por tu sandbox client-id.
+  </footer>
+
+  <!-- PayPal SDK: sandbox (client-id=sb). Cambia 'sb' por tu client-id de sandbox o producción según corresponda. -->
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=USD&components=buttons"></script>
+
+  <!-- ====== SCRIPT: Lógica corregida y mejorada (mantengo nombres de funciones familiares) ====== -->
+  <script>
+    /* ========== DATA (MANTUVE EXACTAMENTE LAS IMÁGENES Y RUTAS QUE PEGASTE) ========== */
+    const productos = [
+      {
+        id: 1,
+        nombre: "Kimono terciopelo",
+        precio: 25.00,
+        imagen: "https://static.pullandbear.net/assets/public/c629/41bc/011045f984a5/3f3df114bcb3/07701350922-M/07701350922-M.jpg?ts=1762351577146&w=808&f=auto"
+      },
+      {
+        id: 2,
+        nombre: "Pantalon",
+        precio: 18.00,
+        imagen: "https://static.pullandbear.net/assets/public/851d/e763/abb841409127/b5a52816561b/03660317807-A7M/03660317807-A7M.jpg?ts=1764236873722&w=725&f=auto"
+      },
+      {
+        id: 3,
+        nombre: "Body encaje manga larga",
+        precio: 30.00,
+        imagen: "https://static.pullandbear.net/assets/public/36dc/0553/9c13444f8fbc/025a140cd3c1/03230332401-A3M/03230332401-A3M.jpg?ts=1764089423384&w=808&f=auto"
+      },
+      {
+        id: 4,
+        nombre: "Chaqueta de cuero",
+        precio: 18.00,
+        imagen: "https://static.pullandbear.net/assets/public/5162/cded/136c477dbfdf/3ac259fc9b02/0770037570000-A7M/0770037570000-A7M.jpg?ts=1758215247728&w=808&f=auto"
+      },
+      {
+        id: 5,
+        nombre: "Chaqueta verde STWD",
+        precio: 22.00,
+        imagen: "https://static.pullandbear.net/assets/public/0d10/9a32/ad124ffda7b4/87c705d65706/0770034351101-A7M/0770034351101-A7M.jpg?ts=1764328396130&w=725&f=auto"
+      }
+    ];
+
+    /* ========== ESTADO: carrito (Array para mantener tu diseño original) ========== */
+    let carrito = []; // cada item: {id, nombre, precio, cantidad, imagen}
+
+    /* ========== SELECTORES ========== */
+    const contenedorProductos = document.getElementById('productos');
+    const listaCarrito = document.getElementById('lista-carrito');
+    const totalCarrito = document.getElementById('total-text');
+    const subtotalText = document.getElementById('subtotal-text');
+    const impuestosText = document.getElementById('impuestos-text');
+    const descuentoText = document.getElementById('descuento-text');
+    const cantidadCarrito = document.getElementById('cantidad-carrito');
+    const selectCategoria = document.getElementById('categoria');
+    const btnVaciar = document.getElementById('btn-vaciar');
+    const btnFinalizar = document.getElementById('btn-finalizar');
+    const paypalContainer = document.getElementById('paypal-button-container');
+
+    /* Formateador de moneda (ajústalo si quieres otra moneda) */
+    const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+    /* Impuestos y descuento (puedes modificar) */
+    const TAX_RATE = 0.00;      // ejemplo: 0.19 para 19%
+    const DESCUENTO = 0.00;    // descuento fijo
+
+    /* ========== RENDER DE PRODUCTOS (corrige plantillas y errores de tu versión original) ========== */
+    function mostrarProductos(lista = productos) {
+      contenedorProductos.innerHTML = '';
+      if(!Array.isArray(lista) || lista.length === 0){
+        contenedorProductos.innerHTML = '<p style="color:var(--muted)">No hay productos para mostrar.</p>';
+        return;
+      }
+      lista.forEach(prod => {
+        const div = document.createElement('article');
+        div.className = 'producto';
+        div.innerHTML = `
+          <img src="${prod.imagen}" alt="${prod.nombre}">
+          <h3>${prod.nombre}</h3>
+          <p>Precio: <strong>${money.format(Number(prod.precio || 0))}</strong></p>
+          <div class="controls">
+            <button class="btn" data-id="${prod.id}" aria-label="Agregar ${prod.nombre}">Agregar al carrito</button>
+            <button class="btn secondary" type="button" aria-hidden="true">Ver</button>
+          </div>
+        `;
+        // Manejo de error de carga de imagen (manteniendo ruta original)
+        const img = div.querySelector('img');
+        img.addEventListener('error', () => {
+          img.src = 'https://via.placeholder.com/400x600?text=Imagen+no+disponible';
+          img.alt = prod.nombre + ' (imagen no disponible)';
+        });
+        contenedorProductos.appendChild(div);
+      });
+    }
+
+    /* ========== FUNCIONES DEL CARRITO (mantengo nombres tuyos: agregarAlCarrito, actualizarCarrito, vaciarCarrito, finalizarCompra) ========== */
+
+    function agregarAlCarrito(id) {
+      const prod = productos.find(p => p.id === Number(id));
+      if(!prod) return alert('Producto no encontrado.');
+      const existente = carrito.find(i => i.id === prod.id);
+      if(existente){
+        existente.cantidad += 1;
+      } else {
+        carrito.push({ id: prod.id, nombre: prod.nombre, precio: prod.precio, cantidad: 1, imagen: prod.imagen });
+      }
+      persistirCarrito();
+      actualizarCarrito();
+    }
+
+    function disminuirProducto(id) {
+      const idx = carrito.findIndex(i => i.id === Number(id));
+      if(idx === -1) return;
+      carrito[idx].cantidad -= 1;
+      if(carrito[idx].cantidad <= 0) carrito.splice(idx,1);
+      persistirCarrito();
+      actualizarCarrito();
+    }
+
+    function eliminarProducto(id) {
+      carrito = carrito.filter(i => i.id !== Number(id));
+      persistirCarrito();
+      actualizarCarrito();
+    }
+
+    function vaciarCarrito() {
+      if(!confirm('¿Estás seguro de que quieres vaciar el carrito?')) return;
+      carrito = [];
+      persistirCarrito();
+      actualizarCarrito();
+    }
+
+    function finalizarCompra() {
+      if(carrito.length === 0){
+        alert('El carrito está vacío. Agrega productos antes de finalizar la compra.');
+        return;
+      }
+      // Aquí simulamos finalización; el pago real lo maneja PayPal.
+      alert('🎉 Pedido confirmado (simulación). Si deseas pagar, utiliza el botón de PayPal.');
+      // No vaciamos automáticamente para no interferir con pago; el pago limpia al aprobarse.
+    }
+
+    /* ========== TOTALES ========== */
+    function calcularTotales(){
+      const subtotal = carrito.reduce((acc, it) => acc + Number(it.precio || 0) * Number(it.cantidad || 0), 0);
+      const descuento = Math.min(DESCUENTO, subtotal);
+      const base = subtotal - descuento;
+      const impuestos = +(base * TAX_RATE);
+      const total = +(base + impuestos);
+      const cantidad = carrito.reduce((a,b) => a + Number(b.cantidad || 0), 0);
+      return { subtotal, descuento, impuestos, total, cantidad };
+    }
+
+    function actualizarCarrito(){
+      // limpiar lista
+      listaCarrito.innerHTML = '';
+
+      if(carrito.length === 0){
+        listaCarrito.innerHTML = '<li style="color:var(--muted)">Tu carrito está vacío.</li>';
+      } else {
+        carrito.forEach(item => {
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <div style="display:flex;align-items:center;gap:8px;">
+              <img src="${item.imagen}" alt="${item.nombre}" style="width:48px;height:64px;object-fit:cover;border-radius:6px;">
+              <div>
+                <div style="font-weight:600;color:var(--morado-600)">${item.nombre}</div>
+                <div style="font-size:13px;color:var(--muted)">${money.format(item.precio)}</div>
+              </div>
+            </div>
+            <div class="qty">
+              <button data-dec="${item.id}" title="Disminuir">−</button>
+              <span style="min-width:22px;text-align:center;display:inline-block">${item.cantidad}</span>
+              <button data-inc="${item.id}" title="Aumentar">+</button>
+              <button class="remove" data-del="${item.id}" title="Eliminar">❌</button>
+            </div>
+          `;
+          listaCarrito.appendChild(li);
+        });
+      }
+
+      // Totales
+      const { subtotal, descuento, impuestos, total, cantidad } = calcularTotales();
+      subtotalText.textContent = money.format(subtotal);
+      descuentoText.textContent = money.format(descuento);
+      impuestosText.textContent = money.format(impuestos);
+      totalCarrito.textContent = money.format(total);
+      cantidadCarrito.textContent = cantidad;
+
+      // PayPal: solo se muestra cuando total > 0
+      renderizarPayPal(total);
+    }
+
+    /* ========== PERSISTENCIA ========== */
+    function persistirCarrito(){
+      try {
+        localStorage.setItem('mi_carrito', JSON.stringify(carrito));
+      } catch (e) {
+        console.warn('No se pudo guardar carrito en localStorage', e);
+      }
+    }
+    function cargarCarrito(){
+      try {
+        const raw = localStorage.getItem('mi_carrito');
+        if(raw) carrito = JSON.parse(raw);
+      } catch (e) {
+        console.warn('Error al cargar carrito', e);
+        carrito = [];
+      }
+    }
+
+    /* ========== FILTRADO POR CATEGORÍA (mantenemos #categoria) ========== */
+    function aplicarFiltro(){
+      const cat = selectCategoria.value;
+      if(cat === 'todos') mostrarProductos(productos);
+      else mostrarProductos(productos.filter(p => {
+        // Si el producto no tiene propiedad 'categoria' asumimos 'vestidos' etc.
+        return (p.categoria || '').toString().toLowerCase() === cat.toString().toLowerCase();
+      }));
+      // guardamos opción de filtro
+      try { localStorage.setItem('filtro_categoria', cat); } catch(e){}
+    }
+    // cargar filtro guardado (si hay)
+    function cargarFiltro(){
+      try {
+        const f = localStorage.getItem('filtro_categoria');
+        if(f) selectCategoria.value = f;
+      } catch(e){}
+    }
+
+    /* ========== EVENTOS DE BOTONES (delegación) ========== */
+    document.addEventListener('click', (e) => {
+      // agregar al carrito desde listado
+      const addBtn = e.target.closest('[data-id]');
+      if(addBtn){
+        const id = addBtn.getAttribute('data-id');
+        agregarAlCarrito(Number(id));
+        return;
+      }
+
+      // inc / dec / del en carrito
+      const inc = e.target.closest('[data-inc]');
+      if(inc){
+        const id = Number(inc.dataset.inc);
+        agregarAlCarrito(id); // reusa la función para aumentar
+        return;
+      }
+      const dec = e.target.closest('[data-dec]');
+      if(dec){
+        const id = Number(dec.dataset.dec);
+        disminuirProducto(id);
+        return;
+      }
+      const del = e.target.closest('[data-del]');
+      if(del){
+        const id = Number(del.dataset.del);
+        eliminarProducto(id);
+        return;
+      }
+    });
+
+    // botones vaciar / finalizar
+    btnVaciar.addEventListener('click', vaciarCarrito);
+    btnFinalizar.addEventListener('click', finalizarCompra);
+    selectCategoria.addEventListener('change', aplicarFiltro);
+
+    /* ========== PAYPAL (SDK ya cargado en la página) ========== */
+    // Guardamos el último total renderizado para evitar re-render innecesario
+    let lastPaypalTotal = null;
+    function renderizarPayPal(total){
+      // Si PayPal no está disponible (p. ej. bloqueado) evitamos errores
+      if(typeof paypal === 'undefined'){
+        paypalContainer.style.display = 'none';
+        return;
+      }
+
+      // Mostrar / ocultar contenedor
+      if(total > 0){
+        paypalContainer.style.display = 'block';
+      } else {
+        paypalContainer.style.display = 'none';
+        paypalContainer.innerHTML = ''; // limpiar botones si existían
+        lastPaypalTotal = null;
+        return;
+      }
+
+      // Si el total no cambió y ya hay botones renderizados, no volvemos a render
+      if(lastPaypalTotal === total && paypalContainer.childElementCount > 0) return;
+      lastPaypalTotal = total;
+      paypalContainer.innerHTML = ''; // limpiamos antes de re-renderizar
+
+      // Renderizamos botones de PayPal (sandbox client-id = sb)
+      paypal.Buttons({
+        style: { layout: 'vertical', color: 'gold', shape: 'rect', label: 'checkout' },
+        createOrder: function(data, actions) {
+          // En createOrder pasamos el monto (2 decimales)
+          return actions.order.create({
+            purchase_units: [{
+              amount: {
+                value: total.toFixed(2),
+                currency_code: 'USD'
+              },
+              description: 'Compra en Ecommerce Ropa - Camilo Medina'
+            }]
+          });
+        },
+        onApprove: function(data, actions) {
+          return actions.order.capture().then(function(details) {
+            // Pago aprobado: limpizamos carrito y notificamos
+            const name = details.payer && details.payer.name && details.payer.name.given_name ? details.payer.name.given_name : 'cliente';
+            alert('🎉 Gracias ' + name + '! Pago aprobado. ID orden: ' + (details.id || '—'));
+            carrito = [];
+            persistirCarrito();
+            actualizarCarrito();
+          });
+        },
+        onError: function(err) {
+          console.error('PayPal error', err);
+          alert('Ocurrió un error con PayPal. Reintenta más tarde.');
+        }
+      }).render('#paypal-button-container');
+    }
+
+    /* ========== INICIALIZACIÓN ========== */
+    function init(){
+      // cargar carrito desde localStorage
+      cargarCarrito();
+      // cargar filtro guardado
+      cargarFiltro();
+      // mostrar productos (si quieres que algunos productos pertenezcan a categorías, agrega p.categoria en el array)
+      mostrarProductos(productos);
+      // aplicar filtro actual para que el grid coincida con selección
+      aplicarFiltro();
+      // pintar carrito con lo que venga del localStorage
+      actualizarCarrito();
+      // foco accesible
+      document.getElementById('main').focus({preventScroll:true});
+    }
+
+    // Ejecutar init al cargar
+    init();
+
+    /* ========== NOTAS RÁPIDAS:
+       - Mantuvimos tus nombres de funciones principales.
+       - Todas las imágenes y URLs quedaron exactamente como las pegaste.
+       - PayPal usa 'sb' (sandbox). Reemplaza por tu client-id sandbox para pruebas personales
+       - Si quieres que los productos tengan 'categoria' (para que el filtro funcione),
+         añade la propiedad 'categoria' en cada objeto del array 'productos'.
+    ========== */
+
+  </script>
+</body>
+</html>
